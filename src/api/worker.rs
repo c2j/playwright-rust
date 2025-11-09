@@ -1,5 +1,5 @@
 use crate::{
-    api::JsHandle,
+    api::js_handle::JsHandle, subscribe_event,
     imp::{
         core::*,
         prelude::*,

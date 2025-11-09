@@ -4,6 +4,7 @@ extern crate serde;
 use case::CaseExt;
 use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote, ToTokens, TokenStreamExt};
+use serde::Deserialize;
 
 fn main() {
     let api: Api = serde_json::from_reader(std::io::stdin()).unwrap();
@@ -30,6 +31,49 @@ fn escape(s: &str) -> String {
     }
 }
 
+fn clean_ident(name: &str) -> String {
+    // Remove invalid Rust identifier characters
+    let cleaned = name
+        .replace('?', "")
+        .replace('<', "_")
+        .replace('>', "_")
+        .replace('.', "_")
+        .replace(' ', "_")
+        .replace('#', "_")
+        .replace('(', "_")
+        .replace(')', "_")
+        .replace('[', "_")
+        .replace(']', "_")
+        .replace('-', "_")
+        .replace(':', "_")
+        .replace('\'', "_")
+        .replace('\"', "_")
+        .replace('*', "_")
+        .replace('+', "_")
+        .replace('=', "_")
+        .replace('&', "_and")
+        .replace('%', "_percent")
+        .replace('$', "_dollar")
+        .replace('@', "_at")
+        .replace('!', "_excl")
+        .replace('~', "_tilde")
+        .replace('`', "_grave")
+        .replace('|', "_pipe")
+        .replace('\\', "_slash")
+        .replace('/', "_bslash")
+        .replace(',', "_comma")
+        .replace(';', "_semi")
+        .replace('{', "_lbrace")
+        .replace('}', "_rbrace");
+
+    // If it starts with a digit, prefix with underscore
+    if cleaned.chars().next().unwrap_or_default().is_ascii_digit() {
+        format!("_{}", cleaned)
+    } else {
+        cleaned
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct Api(Vec<Interface>);
 
@@ -44,6 +88,7 @@ struct Interface {
     extends: Option<String>
 }
 
+// Custom deserializer for deprecated field that can be bool, string, or missing
 #[derive(Debug, Deserialize)]
 struct Member {
     kind: Kind,
@@ -55,10 +100,30 @@ struct Member {
     #[serde(default)]
     comment: String,
     required: bool,
+    #[serde(default, deserialize_with = "deserialize_deprecated")]
     deprecated: bool,
     #[serde(rename = "async")]
     is_async: bool,
     args: Vec<Arg>
+}
+
+fn deserialize_deprecated<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum DeprecatedField {
+        Bool(bool),
+        String(String),
+    }
+
+    let value = Option::<DeprecatedField>::deserialize(deserializer)?;
+    Ok(match value {
+        Some(DeprecatedField::Bool(b)) => b,
+        Some(DeprecatedField::String(_)) => true, // If it's a string, it's deprecated
+        None => false, // If missing, it's not deprecated
+    })
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq, Clone, Copy)]
@@ -112,6 +177,7 @@ struct Arg {
     // spec
     comment: String,
     required: bool,
+    #[serde(default, deserialize_with = "deserialize_deprecated")]
     deprecated: bool,
     #[serde(rename = "async")]
     is_async: bool
@@ -329,18 +395,22 @@ impl ToTokens for Type {
             return;
         }
         if !self.templates.is_empty() {
-            tokens.extend(match self.name.as_str() {
-                "Array" => self.array(),
-                "Object" | "Map" => self.map(),
-                _ => unreachable!()
-            });
+            match self.name.as_str() {
+                "Array" => tokens.extend(self.array()),
+                "Object" | "Map" => tokens.extend(self.map()),
+                other => {
+                    eprintln!("Warning: Unknown templated type '{}', using NotImplementedYet", other);
+                    tokens.extend(quote! { NotImplementedYet })
+                }
+            };
             return;
         }
         if !self.properties.is_empty() {
             if self.name.is_empty() || self.name == "Object" {
                 tokens.extend(quote! { NotImplementedYet });
             } else {
-                unreachable!();
+                eprintln!("Warning: Unknown object type '{}' with properties, using NotImplementedYet", self.name);
+                tokens.extend(quote! { NotImplementedYet });
             }
             return;
         }
@@ -358,7 +428,9 @@ impl ToTokens for Type {
         }
         match self.name.as_str() {
             "" => {
-                unreachable!()
+                eprintln!("Warning: Empty type name encountered, using NotImplementedYet");
+                tokens.extend(quote! { NotImplementedYet });
+                return;
             }
             "Object" => {
                 tokens.extend(quote! { Object });
@@ -396,9 +468,9 @@ impl ToTokens for Type {
                     format_ident!("Gone")
                 } else if n.starts_with('"') && n.ends_with('"') {
                     // TODO
-                    format_ident!("{}", n[1..(n.len() - 1)])
+                    format_ident!("{}", clean_ident(&n[1..(n.len() - 1)]))
                 } else {
-                    format_ident!("{}", n)
+                    format_ident!("{}", clean_ident(n))
                 };
                 tokens.extend(quote! {
                     #name
@@ -411,9 +483,11 @@ impl ToTokens for Type {
 
 impl Type {
     fn function(&self) -> TokenStream {
-        let ret = self.return_type.as_ref().unwrap();
+        // For function types, we use a boxed Fn trait since Rust doesn't have
+        // a direct equivalent to JavaScript functions with generic signatures
+        let ret = self.return_type.as_ref().map(|t| quote! { #t }).unwrap_or_else(|| quote! { () });
         quote! {
-            impl Fn(NotImplementedYet) ->  #ret
+            Box<dyn Fn() -> #ret + Send + Sync>
         }
     }
 
@@ -436,7 +510,10 @@ impl Type {
         let mut entries = self.union.iter().filter(|u| u.name != "null");
         let num = entries.clone().count();
         match num {
-            0 => unreachable!(),
+            0 => {
+                eprintln!("Warning: Enum contains only 'null' type, using ()");
+                quote! { () }
+            }
             1 => {
                 let first = entries.next().unwrap();
                 quote! { #first }

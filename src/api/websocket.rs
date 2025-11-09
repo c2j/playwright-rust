@@ -1,4 +1,5 @@
 pub use crate::imp::websocket::Buffer;
+use crate::subscribe_event;
 use crate::imp::{
     core::*,
     prelude::*,

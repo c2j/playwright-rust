@@ -1,6 +1,6 @@
 pub use crate::imp::browser_context::EventType;
 use crate::{
-    api::{Browser, Page},
+    api::{browser::Browser, page::Page}, subscribe_event,
     imp::{
         browser_context::{BrowserContext as Impl, Evt},
         core::*,

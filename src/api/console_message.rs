@@ -1,5 +1,5 @@
 use crate::{
-    api::JsHandle,
+    api::js_handle::JsHandle,
     imp::{console_message::ConsoleMessage as Impl, core::*, prelude::*, utils::SourceLocation}
 };
 

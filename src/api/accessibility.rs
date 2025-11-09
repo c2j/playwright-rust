@@ -1,6 +1,6 @@
 pub use crate::imp::page::{AccessibilitySnapshotResponse as SnapshotResponse, Mixed, Val};
 use crate::{
-    api::ElementHandle,
+    api::element_handle::ElementHandle, subscribe_event, setter,
     imp::{
         core::*,
         page::{AccessibilitySnapshotArgs as SnapshotArgs, Page as PageImpl},
@@ -31,6 +31,10 @@ impl Accessibility {
 
     /// Captures the current state of the accessibility tree. The returned object represents the root accessible node of the
     /// page.
+    ///
+    /// > **DEPRECATED** This method is deprecated. Please use other libraries such as [Axe](https://www.deque.com/axe/)
+    /// if you need to test page accessibility. See our Node.js [guide](https://playwright.dev/docs/accessibility-testing)
+    /// for integration with Axe.
     ///
     /// > NOTE: The Chromium accessibility tree contains nodes that go unused on most platforms and by most screen readers.
     /// Playwright will discard them as well for an easier to process tree, unless `interestingOnly` is set to `false`.
@@ -63,6 +67,7 @@ impl Accessibility {
     /// if(focusedNode != null)
     ///  Console.WriteLine(focusedNode.Name);
     /// ```
+    #[deprecated(since = "1.50.0", note = "Use other libraries such as Axe for accessibility testing. See https://playwright.dev/docs/accessibility-testing")]
     pub fn snapshot_builder(&self) -> SnapshotBuilder { SnapshotBuilder::new(self.inner.clone()) }
 }
 

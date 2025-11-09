@@ -1,6 +1,6 @@
 pub use crate::imp::playwright::DeviceDescriptor;
 use crate::{
-    api::{browser_type::BrowserType, selectors::Selectors},
+    api::{android::Android, browser_type::BrowserType, selectors::Selectors},
     imp::{core::*, playwright::Playwright as Impl, prelude::*},
     Error
 };
@@ -68,6 +68,16 @@ impl Playwright {
     pub fn webkit(&self) -> BrowserType {
         let inner = weak_and_then(&self.inner, |rc| rc.webkit());
         BrowserType::new(inner)
+    }
+
+    /// Android automation.
+    ///
+    /// **Experimental** Playwright has experimental support for Android automation. This includes Chrome for Android and
+    /// Android WebView.
+    pub fn android(&self) -> Android {
+        // TODO: Implement internal android() method
+        // For now, create a placeholder
+        Android::new(Weak::new())
     }
 
     pub fn driver(&mut self) -> &mut Driver { &mut self.driver }

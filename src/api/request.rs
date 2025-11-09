@@ -1,5 +1,5 @@
 use crate::{
-    api::{Frame, Response},
+    api::{frame::Frame, response::Response},
     imp::{core::*, prelude::*, request::Request as Impl, utils::ResponseTiming}
 };
 

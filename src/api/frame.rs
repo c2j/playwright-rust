@@ -1,6 +1,6 @@
 pub use crate::imp::frame::{FrameNavigatedEvent, FrameState, Polling};
 use crate::{
-    api::{ElementHandle, JsHandle, Page, Response},
+    api::{element_handle::ElementHandle, js_handle::JsHandle, page::Page, response::Response}, setter, subscribe_event,
     imp::{
         core::*,
         frame::{

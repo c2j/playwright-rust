@@ -1,6 +1,6 @@
 pub use crate::imp::browser_type::{RecordHar, RecordVideo};
 use crate::{
-    api::BrowserContext,
+    api::browser_context::BrowserContext, setter,
     imp::{
         self,
         browser::NewContextArgs,

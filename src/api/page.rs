@@ -12,9 +12,12 @@ pub use crate::{
 };
 use crate::{
     api::{
-        input_device::*, Accessibility, BrowserContext, ConsoleMessage, ElementHandle, FileChooser,
-        Frame, Keyboard, Response, TouchScreen, Video, WebSocket, Worker
-    },
+        input_device::*, accessibility::Accessibility, browser_context::BrowserContext,
+        console_message::ConsoleMessage, element_handle::ElementHandle, file_chooser::FileChooser,
+        frame::Frame, response::Response,
+        video::Video, websocket::WebSocket, worker::Worker, locator::Locator, locator::FrameLocator,
+        coverage::Coverage, clock::Clock
+    }, setter, subscribe_event,
     imp::{
         core::*,
         frame::Frame as FrameImpl,
@@ -74,6 +77,7 @@ pub struct Page {
     pub touch_screen: TouchScreen,
     pub mouse: Mouse,
     pub accessibility: Accessibility
+    // Note: clock and coverage properties will be added after their classes are implemented
 }
 
 impl PartialEq for Page {
@@ -338,6 +342,79 @@ impl Page {
     // route
     // unroute
     // once_dialog
+
+    /// Returns the clock object to control time in the page.
+    pub fn clock(&self) -> Clock {
+        // TODO: Implement clock()
+        todo!()
+    }
+
+    /// Returns the coverage object to gather information about parts of JavaScript and CSS that were used by the page.
+    pub fn coverage(&self) -> Coverage {
+        Coverage::new(self.inner.clone())
+    }
+
+    /// Creates a locator for the given selector.
+    pub fn locator(&self, selector: &str) -> Locator {
+        let frame_weak = self.main_frame_weak();
+        let page_arc = self.inner.upgrade().expect("Failed to upgrade page");
+        Locator::new(std::sync::Arc::new(Page::new(self.inner.clone())), frame_weak, selector.to_string())
+    }
+
+    /// Find element by role.
+    pub fn get_by_role(&self, role: &str) -> Locator {
+        let selector = format!("[role=\"{}\"]", role);
+        self.locator(&selector)
+    }
+
+    /// Find element by text.
+    pub fn get_by_text(&self, text: &str) -> Locator {
+        let selector = format!("text={}", text);
+        self.locator(&selector)
+    }
+
+    /// Find element by label.
+    pub fn get_by_label(&self, text: &str) -> Locator {
+        let selector = format!("label:has-text(\"{}\")", text);
+        self.locator(&selector)
+    }
+
+    /// Find element by placeholder.
+    pub fn get_by_placeholder(&self, text: &str) -> Locator {
+        let selector = format!("[placeholder=\"{}\"]", text);
+        self.locator(&selector)
+    }
+
+    /// Find element by alternative text.
+    pub fn get_by_alt_text(&self, text: &str) -> Locator {
+        let selector = format!("[alt=\"{}\"]", text);
+        self.locator(&selector)
+    }
+
+    /// Find element by title.
+    pub fn get_by_title(&self, text: &str) -> Locator {
+        let selector = format!("[title=\"{}\"]", text);
+        self.locator(&selector)
+    }
+
+    /// Find element by test id.
+    pub fn get_by_test_id(&self, test_id: &str) -> Locator {
+        let selector = format!("[data-testid=\"{}\"]", test_id);
+        self.locator(&selector)
+    }
+
+    /// Creates a frame locator for the given selector.
+    pub fn frame_locator(&self, selector: &str) -> FrameLocator {
+        // TODO: Implement frame_locator()
+        let _ = selector;
+        todo!()
+    }
+
+    /// Adds a handler for a locator.
+    pub fn add_locator_handler(&self, handler: Box<dyn Fn()>) {
+        // TODO: Implement add_locator_handler()
+        let _ = handler;
+    }
 
     pub async fn wait_for_timeout(&self, timeout: f64) {
         sleep(std::time::Duration::from_millis(timeout as u64)).await

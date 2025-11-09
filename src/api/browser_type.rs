@@ -1,6 +1,6 @@
 pub use crate::imp::browser_type::{RecordHar, RecordVideo};
 use crate::{
-    api::{browser::Browser, browser_context::BrowserContext, playwright::DeviceDescriptor},
+    api::{browser::Browser, browser_context::BrowserContext, playwright::DeviceDescriptor}, setter,
     imp::{
         browser_type::{
             BrowserType as Impl, ConnectOverCdpArgs, LaunchArgs, LaunchPersistentContextArgs

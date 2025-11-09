@@ -190,6 +190,11 @@ impl ElementHandle {
         Ok(())
     }
 
+    pub(crate) async fn clear(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clear", Map::new());
+        Ok(())
+    }
+
     pub(crate) async fn bounding_box(&self) -> ArcResult<Option<FloatRect>> {
         let v = send_message!(self, "boundingBox", Map::new());
         let v = match first(&v) {

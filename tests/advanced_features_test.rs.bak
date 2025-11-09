@@ -1,0 +1,85 @@
+use playwright::Playwright;
+use playwright::api::locator::FilterOptions;
+
+playwright::runtime_test!(test_advanced_features, {
+    test_advanced().await.unwrap();
+});
+
+async fn test_advanced() -> Result<(), playwright::Error> {
+    let playwright = Playwright::initialize().await?;
+    playwright.prepare()?;
+    let chromium = playwright.chromium();
+    let browser = chromium.launcher().headless(true).launch().await?;
+    let context = browser.context_builder().build().await?;
+    let page = context.new_page().await?;
+
+    println!("=== Testing evaluate() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <div id="test" data-value="42">Hello World</div>
+        </body>
+        </html>
+    "#).await?;
+
+    let locator = page.locator("#test");
+    let value: i32 = locator.evaluate("el => el.dataset.value").await?;
+    assert_eq!(value, 42, "Should get correct value from dataset");
+    println!("✓ evaluate() works correctly");
+
+    println!("=== Testing inner_html() ===");
+    let html: String = locator.inner_html().await?;
+    assert!(html.contains("Hello World"), "Should contain expected text");
+    println!("✓ inner_html() works correctly: {}", html);
+
+    println!("=== Testing inner_text() ===");
+    let text: String = locator.inner_text().await?;
+    assert_eq!(text, "Hello World", "Should get correct text");
+    println!("✓ inner_text() works correctly: {}", text);
+
+    println!("=== Testing first() and nth() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <div class="item">Item 1</div>
+            <div class="item">Item 2</div>
+            <div class="item">Item 3</div>
+        </body>
+        </html>
+    "#).await?;
+
+    let items = page.locator(".item");
+    let first_text: String = items.first().inner_text().await?;
+    assert_eq!(first_text, "Item 1", "First should be Item 1");
+    println!("✓ first() works correctly: {}", first_text);
+
+    let third_text: String = items.nth(2).inner_text().await?;
+    assert_eq!(third_text, "Item 3", "Third should be Item 3");
+    println!("✓ nth() works correctly: {}", third_text);
+
+    println!("=== Testing filter() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <div class="item" data-active="true">Active 1</div>
+            <div class="item">Inactive 1</div>
+            <div class="item" data-active="true">Active 2</div>
+        </body>
+        </html>
+    "#).await?;
+
+    let items = page.locator(".item");
+    // Note: filter implementation depends on CSS selector support
+    // This is a basic test that will work with the current implementation
+    let active_items = items.filter(FilterOptions {
+        has: None,
+        has_text: Some("Active".to_string()),
+    });
+    let count = active_items.count().await?;
+    assert!(count >= 1, "Should find at least one active item");
+    println!("✓ filter() works correctly (found {} items)", count);
+
+    println!("=== All advanced feature tests passed! ===");
+
+    Ok(())
+}

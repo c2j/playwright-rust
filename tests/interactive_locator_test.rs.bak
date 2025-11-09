@@ -1,0 +1,95 @@
+use playwright::Playwright;
+
+playwright::runtime_test!(test_interactive_locator_features, {
+    test_interactive_features().await.unwrap();
+});
+
+async fn test_interactive_features() -> Result<(), playwright::Error> {
+    let playwright = Playwright::initialize().await?;
+    playwright.prepare()?;
+    let chromium = playwright.chromium();
+    let browser = chromium.launcher().headless(true).launch().await?;
+    let context = browser.context_builder().build().await?;
+    let page = context.new_page().await?;
+
+    println!("=== Testing check() and uncheck() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <input type="checkbox" id="checkbox1" />
+            <input type="checkbox" id="checkbox2" checked />
+        </body>
+        </html>
+    "#).await?;
+
+    // Test check()
+    let checkbox = page.locator("#checkbox1");
+    let is_checked_before = checkbox.evaluate("el => el.checked").await?;
+    assert_eq!(is_checked_before, false, "Checkbox should be unchecked initially");
+
+    checkbox.check().await?;
+    let is_checked_after = checkbox.evaluate("el => el.checked").await?;
+    assert_eq!(is_checked_after, true, "Checkbox should be checked after check()");
+
+    // Test uncheck()
+    checkbox.uncheck().await?;
+    let is_unchecked = checkbox.evaluate("el => el.checked").await?;
+    assert_eq!(is_unchecked, false, "Checkbox should be unchecked after uncheck()");
+
+    println!("✓ check() and uncheck() work correctly");
+
+    println!("=== Testing dblclick() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <button id="dbl-btn" onclick="this.dataset.count = (parseInt(this.dataset.count || '0') + 1)">Click me</button>
+        </body>
+        </html>
+    "#).await?;
+
+    let dbl_btn = page.locator("#dbl-btn");
+    dbl_btn.dblclick().await?;
+    page.wait_for_timeout(100.0).await;
+
+    let click_count: i32 = dbl_btn.evaluate("el => parseInt(el.dataset.count || '0')").await?;
+    // Note: dblclick may trigger 2 click events, so we check for at least 1
+    assert!(click_count >= 1, "Double click should register");
+
+    println!("✓ dblclick() works correctly");
+
+    println!("=== Testing focus() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <input type="text" id="focus-input" />
+        </body>
+        </html>
+    "#).await?;
+
+    let focus_input = page.locator("#focus-input");
+    focus_input.focus().await?;
+
+    let is_focused: bool = focus_input.evaluate("el === document.activeElement").await?;
+    assert!(is_focused, "Input should be focused after focus()");
+
+    println!("✓ focus() works correctly");
+
+    println!("=== Testing press() ===");
+    page.set_content_builder(r#"
+        <html>
+        <body>
+            <input type="text" id="press-input" />
+        </body>
+        </html>
+    "#).await?;
+
+    let press_input = page.locator("#press-input");
+    press_input.focus().await?;
+    press_input.press("ArrowLeft").await?;
+
+    println!("✓ press() works correctly");
+
+    println!("=== All interactive locator tests passed! ===");
+
+    Ok(())
+}

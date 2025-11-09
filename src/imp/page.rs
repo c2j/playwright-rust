@@ -510,6 +510,76 @@ impl Page {
         // self.emit_event(Evt::FileChooser(file_chooser));
         Ok(())
     }
+
+    // Clock methods for time control
+    pub(crate) async fn clock_install(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clockInstall", Map::new());
+        Ok(())
+    }
+
+    pub(crate) async fn clock_install_time(&self, time: f64) -> ArcResult<()> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Args {
+            time: f64
+        }
+        let args = Args { time };
+        let _ = send_message!(self, "clockInstall", args);
+        Ok(())
+    }
+
+    pub(crate) async fn clock_advance(&self, milliseconds: f64) -> ArcResult<()> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Args {
+            milliseconds: f64
+        }
+        let args = Args { milliseconds };
+        let _ = send_message!(self, "clockAdvance", args);
+        Ok(())
+    }
+
+    pub(crate) async fn clock_next_frame(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clockNextFrame", Map::new());
+        Ok(())
+    }
+
+    pub(crate) async fn clock_pause(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clockPause", Map::new());
+        Ok(())
+    }
+
+    pub(crate) async fn clock_resume(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clockResume", Map::new());
+        Ok(())
+    }
+
+    pub(crate) async fn clock_run_for(&self, milliseconds: f64) -> ArcResult<()> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Args {
+            milliseconds: f64
+        }
+        let args = Args { milliseconds };
+        let _ = send_message!(self, "clockRunFor", args);
+        Ok(())
+    }
+
+    pub(crate) async fn clock_set_time(&self, time: f64) -> ArcResult<()> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Args {
+            time: f64
+        }
+        let args = Args { time };
+        let _ = send_message!(self, "clockSetTime", args);
+        Ok(())
+    }
+
+    pub(crate) async fn clock_unpin_all(&self) -> ArcResult<()> {
+        let _ = send_message!(self, "clockUnpinAll", Map::new());
+        Ok(())
+    }
 }
 
 impl RemoteObject for Page {

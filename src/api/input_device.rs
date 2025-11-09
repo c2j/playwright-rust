@@ -1,9 +1,9 @@
-use crate::imp::{
+use crate::{imp::{
     core::*,
     page::{MouseClickArgs, Page as PageImpl},
     prelude::*,
     utils::MouseButton
-};
+}, setter};
 
 /// Keyboard provides an api for managing a virtual keyboard. The high level api is [`method: Keyboard.type`], which takes
 /// raw characters and generates proper keydown, keypress/input, and keyup events on your page.

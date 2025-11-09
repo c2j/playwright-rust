@@ -1,6 +1,6 @@
 pub use crate::imp::file_hooser::FileChooser;
 use crate::{
-    api::{element_handle::SetInputFilesBuilder, ElementHandle, Page},
+    api::{element_handle::SetInputFilesBuilder, element_handle::ElementHandle, page::Page},
     imp::utils::File
 };
 
